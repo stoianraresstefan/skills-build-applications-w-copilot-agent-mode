@@ -71,7 +71,14 @@ export async function createTeam(input: unknown) {
 }
 
 export async function getLeaderboard() {
-  return [];
+  const entries = await Activity.aggregate<{ teamName: string; totalPoints: number }>([
+    { $group: { _id: '$team', totalPoints: { $sum: '$points' } } },
+    { $lookup: { from: Team.collection.name, localField: '_id', foreignField: '_id', as: 'team' } },
+    { $unwind: '$team' },
+    { $sort: { totalPoints: -1, 'team.name': 1, _id: 1 } },
+    { $project: { _id: 0, teamName: '$team.name', totalPoints: 1 } },
+  ]);
+  return entries.map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
 
 export async function suggestWorkouts(_userEmail: string) {
