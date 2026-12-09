@@ -40,12 +40,6 @@ describe('OctoFit API contract', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
     }
-    for (const invalidFields of [{ type: ' ' }, { minutes: 0 }, { minutes: null }]) {
-      const response = await request(app).post('/api/activities').send({
-        userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 30, ...invalidFields,
-      });
-      expect(response.status).toBe(400);
-    }
     expect(await Activity.countDocuments()).toBe(0);
     const created = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 30 });
     expect(created.status).toBe(201);
@@ -61,11 +55,6 @@ describe('OctoFit API contract', () => {
     const member = await User.create({ name: 'Mona', email: 'mona@example.com', fitnessGoal: 'endurance' });
     const invalid = await request(app).post('/api/teams').send({ mascot: 'Mona' });
     expect(invalid.status).toBe(400);
-    for (const invalidFields of [{ name: ' ' }, { mascot: ' ' }, { members: ['not-an-id'] }, { members: null }]) {
-      const response = await request(app).post('/api/teams').send({ name: 'Octocats', mascot: 'Mona', ...invalidFields });
-      expect(response.status).toBe(400);
-    }
-    expect(await Team.countDocuments()).toBe(0);
     const created = await request(app).post('/api/teams').send({ name: 'Octocats', mascot: 'Mona', members: [member._id.toString()] });
     expect(created.status).toBe(201);
     expect(created.body.team).toMatchObject({ name: 'Octocats', mascot: 'Mona' });

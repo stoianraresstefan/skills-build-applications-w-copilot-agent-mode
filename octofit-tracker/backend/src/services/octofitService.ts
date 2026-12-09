@@ -81,8 +81,31 @@ export async function getLeaderboard() {
   return entries.map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
 
-export async function suggestWorkouts(_userEmail: string) {
-  return Workout.find().limit(1).lean();
+export async function suggestWorkouts(userEmail: string) {
+  const user = await User.findOne({ email: userEmail.trim().toLowerCase() }).lean();
+  if (!user) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  const [pattern] = await Activity.aggregate<{ _id: string; totalMinutes: number }>([
+    { $match: { user: user._id } },
+    { $group: { _id: '$type', totalMinutes: { $sum: '$minutes' } } },
+    { $sort: { totalMinutes: -1, _id: 1 } },
+    { $limit: 1 },
+  ]);
+  const activityFocus: Partial<Record<string, string>> = {
+    run: 'endurance',
+    cycle: 'endurance',
+    walk: 'endurance',
+    strength: 'strength',
+  };
+  const patternFocus = pattern && activityFocus[pattern._id];
+  const focus = patternFocus ?? user.fitnessGoal;
+  const reason = patternFocus
+    ? `Based on your ${pattern._id} activity pattern.`
+    : `Matches your ${user.fitnessGoal} fitness goal.`;
+  const workouts = await Workout.find({ focus }).sort({ title: 1, _id: 1 }).lean();
+  return workouts.map((workout) => ({ ...workout, reason }));
 }
 
 export { User };
