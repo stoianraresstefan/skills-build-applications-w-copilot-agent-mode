@@ -61,6 +61,11 @@ describe('OctoFit API contract', () => {
     const member = await User.create({ name: 'Mona', email: 'mona@example.com', fitnessGoal: 'endurance' });
     const invalid = await request(app).post('/api/teams').send({ mascot: 'Mona' });
     expect(invalid.status).toBe(400);
+    for (const invalidFields of [{ name: ' ' }, { mascot: ' ' }, { members: ['not-an-id'] }, { members: null }]) {
+      const response = await request(app).post('/api/teams').send({ name: 'Octocats', mascot: 'Mona', ...invalidFields });
+      expect(response.status).toBe(400);
+    }
+    expect(await Team.countDocuments()).toBe(0);
     const created = await request(app).post('/api/teams').send({ name: 'Octocats', mascot: 'Mona', members: [member._id.toString()] });
     expect(created.status).toBe(201);
     expect(created.body.team).toMatchObject({ name: 'Octocats', mascot: 'Mona' });

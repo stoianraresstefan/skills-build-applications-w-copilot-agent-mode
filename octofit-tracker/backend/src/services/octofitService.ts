@@ -44,8 +44,30 @@ export async function listTeams() {
   return Team.find().lean();
 }
 
-export async function createTeam(_input: unknown) {
-  throw Object.assign(new Error('Team validation is not implemented yet'), { status: 501 });
+export async function createTeam(input: unknown) {
+  if (
+    typeof input !== 'object' || input === null ||
+    !('name' in input) || typeof input.name !== 'string' ||
+    !('mascot' in input) || typeof input.mascot !== 'string' ||
+    ('members' in input && (
+      !Array.isArray(input.members) ||
+      !input.members.every((member: unknown) => typeof member === 'string' && isObjectIdOrHexString(member))
+    ))
+  ) {
+    throw Object.assign(new Error('Team requires name, mascot, and an optional array of member IDs'), { status: 400 });
+  }
+
+  const team = new Team({
+    name: input.name,
+    mascot: input.mascot,
+    members: 'members' in input ? input.members : [],
+  });
+  const validationError = team.validateSync();
+  if (validationError) {
+    throw Object.assign(validationError, { status: 400 });
+  }
+
+  return team.save();
 }
 
 export async function getLeaderboard() {
