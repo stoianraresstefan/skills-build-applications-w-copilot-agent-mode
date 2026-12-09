@@ -1,16 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props = {
   title: string;
   description: string;
-  endpoint: string;
-  dataKey: string;
+  load: () => Promise<Record<string, unknown>[]>;
   emptyMessage: string;
   renderItem: (item: Record<string, unknown>) => ReactNode;
 };
 
-export function CapabilityCard({ title, description, endpoint, dataKey, emptyMessage, renderItem }: Props) {
+export function CapabilityCard({ title, description, load, emptyMessage, renderItem }: Props) {
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,9 +20,8 @@ export function CapabilityCard({ title, description, endpoint, dataKey, emptyMes
       setLoading(true);
       setError(null);
       try {
-        const data = await getJson<Record<string, Record<string, unknown>[]>>(endpoint);
-        const collection = data[dataKey];
-        if (!Array.isArray(collection)) throw new Error(`Invalid response: expected ${dataKey} data`);
+        const collection = await load();
+        if (!Array.isArray(collection)) throw new Error('Invalid response');
         if (active) setItems(collection);
       } catch (requestError) {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Unknown error');
@@ -37,7 +34,7 @@ export function CapabilityCard({ title, description, endpoint, dataKey, emptyMes
     return () => {
       active = false;
     };
-  }, [dataKey, endpoint]);
+  }, [load]);
 
   return <section className="card h-100"><div className="card-body">
     <h2 className="h4">{title}</h2>
