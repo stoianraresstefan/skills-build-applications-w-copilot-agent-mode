@@ -30,20 +30,22 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep route composition and HTTP calls in the existing React Router and shared API client. Each view renders API data and provides accessible loading, empty, and error states; keep domain rules out of components.
+- Logic tier decision: Keep Express handlers thin and place validation, lookups, and domain behavior in the backend service layer. Return deliberate 4xx responses for invalid or missing resources, and do not expose Mongoose cast errors as 500 responses. Authentication is out of scope.
+- Data tier decision: Use Mongoose schemas to enforce required fields, types, and references. Keep seed records deterministic and relational so the API and workout recommendations can be exercised consistently.
+- Activity tracking approach: Validate activity type, minutes, and both ID formats; confirm the referenced user and team exist before creating a record. Compute points in the service from the submitted activity, set `occurredAt` on creation, and return created and listed records through the API contract.
+- Team management approach: Require a non-empty name and return `400` when it is missing. Persist the submitted name and mascot with member references, and return teams with their members available to the presentation tier.
+- Leaderboard approach: Sum activity points by team, sort totals from highest to lowest, and assign 1-based ranks in the returned entries.
+- Workout suggestions approach: Find the user by email, use their fitness goal and recent activity to choose relevant suggestions, and include a reason for the first suggestion. Return a deliberate 4xx response when no user matches.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the focused contract for the tier being changed, then run both builds and all three contracts before considering the implementation complete. A failure in a focused check indicates a contract or behavior problem in that tier; build failures indicate TypeScript or bundling problems.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend` — failures indicate missing or incorrect schema fields, validation, types, or references.
+- API command: `npm run test:api --prefix octofit-tracker/backend` — failures indicate endpoint, persistence, input-validation/status, points, ranking, or recommendation behavior does not match the API contract.
+- Frontend command: `npm test --prefix octofit-tracker/frontend` — failures indicate incorrect API requests or rendering, or missing loading, empty, error, or accessible UI states.
+- Backend build command: `npm run build --prefix octofit-tracker/backend` — failures indicate backend TypeScript errors.
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend` — failures indicate frontend TypeScript or Vite build errors.
+
+Baseline on the starter before implementation: the data contract had 4 failures and 1 pass (required validation was missing for users, teams, activities, and workouts); the API contract had 4 failures (activity/team routes returned `501` for invalid input, the leaderboard was empty, and the workout suggestion reason did not match); the frontend contract had 15 failures (API content and user-specific workout requests were not implemented, and route loading, empty, and error states were missing). The backend and frontend build commands have not been run as part of this baseline.
